@@ -1,0 +1,15 @@
+**/target/
+**/node_modules/
+**/dist/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+*.log
+.idea/
+.vscode/
+playwright-report/
+test-results/
+*.dbf
+*.DBF
+/backend/config/application-local.properties

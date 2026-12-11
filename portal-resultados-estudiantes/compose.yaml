@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=40"]
+    environment:
+      POSTGRES_DB: portal
+      POSTGRES_USER: portal
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+    volumes:
+      - portal_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portal -d portal"]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+    restart: unless-stopped
+  portal-api:
+    build: ./backend
+    environment:
+      DB_JDBC_URL: jdbc:postgresql://postgres:5432/portal
+      DB_USER: portal
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+      PORTAL_ADMIN_USER: ${PORTAL_ADMIN_USER:?Define PORTAL_ADMIN_USER}
+      PORTAL_ADMIN_PASSWORD_HASH: ${PORTAL_ADMIN_PASSWORD_HASH:?Define PORTAL_ADMIN_PASSWORD_HASH}
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
+      DB_POOL_WAIT_MS: ${DB_POOL_WAIT_MS:-2000}
+      PORTAL_HTTP_THREADS: ${PORTAL_HTTP_THREADS:-48}
+      PORTAL_PUBLIC_INFLIGHT: ${PORTAL_PUBLIC_INFLIGHT:-20}
+      PORTAL_PUBLIC_WRITES_PER_IP: ${PORTAL_PUBLIC_WRITES_PER_IP:-1200}
+      SECURE_COOKIES: ${SECURE_COOKIES:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+  portal-web:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${PORTAL_WEB_PORT:-8080}:8080"
+    restart: unless-stopped
+volumes:
+  portal_data:
