@@ -52,7 +52,7 @@ async function worker() {
     const result = await request('results', {
       dni, keyId, answers: '-'.repeat(questionCount), revision: 0, submissionId: randomUUID(),
       profile: { givenNames: 'Carga', familyNames: 'Sintética', phone: '999000000',
-        email: 'carga' + sequence + '@example.test', career: 'Prueba de rendimiento', acceptedPrivacy: true },
+        email: 'carga' + sequence + '@example.test', career: 'Prueba de rendimiento' },
     })
     if (result?.revision === 1) ids.add(dni)
   }

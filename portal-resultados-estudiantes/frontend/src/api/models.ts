@@ -52,7 +52,6 @@ export interface Profile {
   phone: string
   email: string
   career: string
-  acceptedPrivacy: boolean
 }
 export interface Points {
   correct: number
@@ -80,7 +79,7 @@ export interface Submission {
   submissionId: string
   profile: Profile | null
 }
-export interface AdminStudent extends Omit<Profile, 'acceptedPrivacy'> {
+export interface AdminStudent extends Profile {
   dni: string
   examId: number
   exam: string

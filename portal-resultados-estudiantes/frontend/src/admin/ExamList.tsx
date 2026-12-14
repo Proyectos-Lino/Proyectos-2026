@@ -31,7 +31,7 @@ export function ExamList() {
       <ErrorMessage text={exams.error} />
       {exams.pending && <p className="loading" role="status">Cargando exámenes…</p>}
       {!exams.pending && exams.data && <>
-        <div className="table-wrap"><table><thead><tr><th>Examen</th><th>Estado</th><th>Preguntas</th><th>Apertura</th><th>Acción</th></tr></thead>
+        <div className="table-wrap"><table aria-label="Listado de exámenes"><thead><tr><th>Examen</th><th>Estado</th><th>Preguntas</th><th>Apertura</th><th>Acción</th></tr></thead>
           <tbody>{exams.data.items.map(exam => <tr key={exam.id}><td><strong>{exam.title}</strong></td>
             <td><span className={'badge ' + exam.status.toLowerCase()}>{statuses[exam.status]}</span></td>
             <td>{exam.questionCount}</td><td>{exam.opensAt ? date.format(new Date(exam.opensAt)) : 'Sin fecha programada'}</td>

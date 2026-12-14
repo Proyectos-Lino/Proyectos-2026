@@ -11,7 +11,7 @@ import { StudentResult } from './StudentResult'
 import { useConsultation } from './useConsultation'
 
 const steps = ['Identificación', 'Tu examen', 'Respuestas', 'Resultado']
-const profileFields: { key: Exclude<keyof Profile, 'acceptedPrivacy'>; label: string; type: string; auto: string; max: number }[] = [
+const profileFields: { key: keyof Profile; label: string; type: string; auto: string; max: number }[] = [
   { key: 'givenNames', label: 'Nombres', type: 'text', auto: 'given-name', max: 100 },
   { key: 'familyNames', label: 'Apellidos', type: 'text', auto: 'family-name', max: 100 },
   { key: 'phone', label: 'Teléfono', type: 'tel', auto: 'tel', max: 24 },
@@ -62,10 +62,6 @@ function Consultation({ exam }: { exam: PublicExam }) {
         <input required type={type} autoComplete={auto} maxLength={max} value={form.profile[key]}
           pattern={key === 'phone' ? '[+0-9][0-9 \\(\\)\\-]{5,23}' : undefined}
           onChange={event => form.setProfile({ ...form.profile, [key]: event.target.value })} /></label>)}</div>
-      <label className="checkbox"><input type="checkbox" required checked={form.profile.acceptedPrivacy}
-        onChange={event => form.setProfile({ ...form.profile, acceptedPrivacy: event.target.checked })} />
-        <span>Entiendo que la organización guardará mis datos para gestionar esta consulta y que podré acceder al resultado usando mi DNI.</span>
-      </label>
       <div className="actions"><button className="button secondary" type="button" onClick={() => form.go('identify')}>Volver</button>
         <button className="button primary">Continuar <ArrowRight size={17} /></button></div>
     </form>}

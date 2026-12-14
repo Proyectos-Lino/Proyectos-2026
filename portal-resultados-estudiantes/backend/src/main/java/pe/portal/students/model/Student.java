@@ -12,6 +12,5 @@ public final class Student {
                           @NotBlank @Size(max = 100) String familyNames,
                           @NotBlank @Pattern(regexp = "^[+0-9][0-9 ()-]{5,23}$") String phone,
                           @NotBlank @Email @Size(max = 160) String email,
-                          @NotBlank @Size(max = 120) String career,
-                          @jakarta.validation.constraints.AssertTrue boolean acceptedPrivacy) {}
+                          @NotBlank @Size(max = 120) String career) {}
 }

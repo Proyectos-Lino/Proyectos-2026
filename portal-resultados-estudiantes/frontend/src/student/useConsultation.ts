@@ -6,7 +6,7 @@ import { blank } from '../shared/format'
 import { clearDraft, loadDraft, saveDraft } from './answerDraft'
 
 export type Step = 'identify' | 'profile' | 'setup' | 'answers' | 'result'
-export const emptyProfile: Profile = { givenNames: '', familyNames: '', phone: '', email: '', career: '', acceptedPrivacy: false }
+export const emptyProfile: Profile = { givenNames: '', familyNames: '', phone: '', email: '', career: '' }
 
 export function useConsultation(exam: PublicExam) {
   const firstArea = exam.areas[0]?.name ? 0 : exam.areas[0]?.id ?? 0

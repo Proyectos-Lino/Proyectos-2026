@@ -34,7 +34,7 @@ export function StudentList() {
       <ErrorMessage text={students.error} />
       {students.pending && <p className="loading" role="status">Cargando estudiantes…</p>}
       {!students.pending && students.data && <>
-        <div className="table-wrap"><table><thead><tr><th>Estudiante</th><th>DNI</th><th>Contacto</th><th>Carrera</th><th>Examen</th>
+        <div className="table-wrap"><table aria-label="Resultados por estudiante"><thead><tr><th>Estudiante</th><th>DNI</th><th>Contacto</th><th>Carrera</th><th>Examen</th>
           <th>Puntaje</th><th>Nota oficial</th><th>Última consulta</th></tr></thead>
           <tbody>{students.data.items.map(student => <tr key={student.examId + ':' + student.dni}>
             <td><strong>{student.givenNames} {student.familyNames}</strong></td><td>{student.dni}</td>
