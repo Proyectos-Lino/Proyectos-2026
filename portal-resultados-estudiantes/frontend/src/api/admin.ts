@@ -1,10 +1,13 @@
-import { api, query, resetCsrf } from './client'
+import { api, apiFile, query, resetCsrf } from './client'
 import type { AdminStudent, DraftExam, ExamConfiguration, ExamStatus, ExamSummary, KeyPreview, KeyResolution, Page } from './models'
 
 const path = (id: number) => '/admin/exams/' + id
 const keys = (id: number, area: number) => path(id) + '/areas/' + area + '/keys'
 const json = (method: string, data: unknown) => ({ method, body: JSON.stringify(data) })
 const upload = (file: File) => { const form = new FormData(); form.append('file', file); return form }
+
+type StudentFilters = { exam?: number; search?: string }
+export type StudentExportFormat = 'csv' | 'pdf'
 
 export const adminApi = {
   session: () => api<{ username: string }>('/admin/session'),
@@ -38,6 +41,8 @@ export const adminApi = {
     api<ExamConfiguration>(keys(id, area) + '/manual', json('POST', data)),
   remove: (id: number, area: number) =>
     api<ExamConfiguration>(keys(id, area), { method: 'DELETE' }),
-  students: (filters: { exam?: number; search?: string; page?: number; size?: number }) =>
+  students: (filters: StudentFilters & { page?: number; size?: number }) =>
     api<Page<AdminStudent>>('/admin/students' + query(filters)),
+  exportStudents: (format: StudentExportFormat, filters: StudentFilters) =>
+    apiFile('/admin/students/export/' + format + query(filters)),
 }

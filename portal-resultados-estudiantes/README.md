@@ -55,6 +55,8 @@ Las claves y reglas quedan fijas al habilitar una convocatoria. Se puede cerrar,
 
 ## Despliegue y datos
 
+En **Estudiantes**, las descargas CSV y PDF aplican el examen y el texto de búsqueda de la tabla e incluyen todas las páginas del resultado filtrado. El PDF muestra las fechas en hora de Lima.
+
 El estudiante puede seguir marcando respuestas si falla la conexión con la API. La pestaña guarda el borrador por examen y DNI durante cuatro horas y lo limpia cuando se confirma el resultado. Si se recarga la misma pestaña, se recuperan las marcas al volver a identificarse con el mismo DNI. Los datos de contacto se vuelven a pedir si aún no hay un resultado. Si se pierde la confirmación del servidor, reenviar la misma solicitud reutiliza su identificador.
 
 Copia `.env.example` como `.env` y rellena los valores. Protege el hash bcrypt con comillas simples en el archivo. Ejecuta `docker compose up --build -d`. El frontend queda vinculado a localhost para el proxy HTTPS de entrada. PostgreSQL usa un volumen y la API solo requiere acceso interno.

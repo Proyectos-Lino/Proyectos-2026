@@ -1,22 +1,38 @@
 package pe.portal.students.repository;
 
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import pe.portal.shared.Page;
 import pe.portal.students.model.Result;
 import pe.portal.students.model.ResultRequests;
 
+import javax.sql.DataSource;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 @Repository
 public class ResultRepository {
-    private final JdbcClient db;
+    private static final String STUDENT_FILTER = """
+             FROM results r JOIN students s ON s.id=r.student_id
+             WHERE (CAST(:exam AS bigint) IS NULL OR r.exam_id=:exam) AND
+             (:search='' OR s.dni LIKE :prefix OR strpos(lower(s.given_names || ' ' || s.family_names), lower(:search))>0
+                         OR strpos(lower(s.email),lower(:search))>0 OR strpos(lower(r.career),lower(:search))>0)
+            """;
 
-    public ResultRepository(JdbcClient db) {
+    private final JdbcClient db;
+    private final JdbcClient exportDb;
+
+    public ResultRepository(JdbcClient db, DataSource dataSource) {
         this.db = db;
+        var exportTemplate = new JdbcTemplate(dataSource);
+        exportTemplate.setFetchSize(256);
+        this.exportDb = JdbcClient.create(exportTemplate);
     }
 
     public Optional<Result.Stored> find(long exam, String dni) {
@@ -56,29 +72,35 @@ public class ResultRepository {
     }
 
     public Page<Result.AdminRow> list(Long exam, String search, int page, int size) {
-        String from = """
-                 FROM results r JOIN students s ON s.id=r.student_id
-                 WHERE (CAST(:exam AS bigint) IS NULL OR r.exam_id=:exam) AND
-                 (:search='' OR s.dni LIKE :prefix OR strpos(lower(s.given_names || ' ' || s.family_names), lower(:search))>0
-                             OR strpos(lower(s.email),lower(:search))>0 OR strpos(lower(r.career),lower(:search))>0)
-                """;
-        long total = filter(db.sql("SELECT count(*)" + from), exam, search).query(Long.class).single();
-        List<Result.AdminRow> rows = filter(db.sql("""
-                SELECT matches.*,e.title, k.topic,a.name AS area FROM (
-                    SELECT s.dni,s.given_names,s.family_names,s.phone,s.email,r.*
-                """ + from + """
-                    ORDER BY r.updated_at DESC,r.exam_id,r.student_id LIMIT :size OFFSET :offset
+        long total = filter(db.sql("SELECT count(*)" + STUDENT_FILTER), exam, search).query(Long.class).single();
+        List<Result.AdminRow> rows = filter(db.sql(studentRows(" LIMIT :size OFFSET :offset")), exam, search)
+                .param("size", size).param("offset", (long) page * size).query(ResultRepository::adminRow).list();
+        return new Page<>(rows, total, page, size);
+    }
+
+    public Stream<Result.AdminRow> export(Long exam, String search) {
+        return filter(exportDb.sql(studentRows("")), exam, search).query(ResultRepository::adminRow).stream();
+    }
+
+    private static String studentRows(String slice) {
+        return """
+                SELECT matches.*,e.title,k.topic,a.name AS area FROM (
+                    SELECT s.dni,s.given_names,s.family_names,s.phone,s.email,r.career,r.exam_id,
+                           r.student_id,r.key_id,r.original_score,r.official_score,r.revision,r.updated_at
+                """ + STUDENT_FILTER + "\n ORDER BY r.updated_at DESC,r.exam_id,r.student_id" + slice + """
                 ) matches
                 JOIN exams e ON e.id=matches.exam_id JOIN answer_keys k ON k.id=matches.key_id
                 JOIN exam_areas a ON a.id=k.area_id
                 ORDER BY matches.updated_at DESC,matches.exam_id,matches.student_id
-                """), exam, search).param("size", size).param("offset", (long) page * size)
-                .query((row, index) -> new Result.AdminRow(row.getString("dni"), row.getString("given_names"),
-                        row.getString("family_names"), row.getString("phone"), row.getString("email"), row.getString("career"),
-                        row.getLong("exam_id"), row.getString("title"), row.getString("area"), row.getString("topic"),
-                        row.getBigDecimal("original_score"), row.getBigDecimal("official_score"), row.getInt("revision"),
-                        row.getObject("updated_at", OffsetDateTime.class))).list();
-        return new Page<>(rows, total, page, size);
+                """;
+    }
+
+    private static Result.AdminRow adminRow(ResultSet row, int index) throws SQLException {
+        return new Result.AdminRow(row.getString("dni"), row.getString("given_names"),
+                row.getString("family_names"), row.getString("phone"), row.getString("email"), row.getString("career"),
+                row.getLong("exam_id"), row.getString("title"), row.getString("area"), row.getString("topic"),
+                row.getBigDecimal("original_score"), row.getBigDecimal("official_score"), row.getInt("revision"),
+                row.getObject("updated_at", OffsetDateTime.class));
     }
 
     private JdbcClient.StatementSpec filter(JdbcClient.StatementSpec statement, Long exam, String search) {

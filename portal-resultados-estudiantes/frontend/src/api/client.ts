@@ -23,6 +23,17 @@ async function csrfToken(): Promise<Csrf> {
 }
 
 export async function api<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
+  const response = await request(path, init, retry)
+  if (response.status === 204) return undefined as T
+  return await response.json() as T
+}
+
+export async function apiFile(path: string) {
+  const response = await request(path, { signal: AbortSignal.timeout(60_000) }, false)
+  return await response.blob()
+}
+
+async function request(path: string, init: RequestInit, retry: boolean): Promise<Response> {
   const headers = new Headers(init.headers)
   if (init.body && !(init.body instanceof FormData) && !(init.body instanceof URLSearchParams)) {
     headers.set('Content-Type', 'application/json')
@@ -35,11 +46,10 @@ export async function api<T>(path: string, init: RequestInit = {}, retry = true)
   const response = await fetch('/api' + path, { ...init, headers, credentials: 'same-origin' })
   if (response.status === 403 && write && retry) {
     resetCsrf()
-    return api<T>(path, init, false)
+    return request(path, init, false)
   }
   if (!response.ok) throw await responseError(response)
-  if (response.status === 204) return undefined as T
-  return await response.json() as T
+  return response
 }
 
 async function responseError(response: Response) {
