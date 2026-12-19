@@ -125,20 +125,30 @@ public class ExamService {
         return configuration(id);
     }
 
+    @Transactional(readOnly = true)
+    public Exam.KeyDetails keyDetails(long id, long keyId) {
+        var exam = require(id, false);
+        return new Exam.KeyDetails(requireKey(id, keyId), exam.status() == Exam.Status.DRAFT);
+    }
+
+    @Transactional
+    public Exam.Configuration updateKey(long id, long keyId, ExamRequests.KeyUpdate request) {
+        var exam = draft(id, true);
+        var key = requireKey(id, keyId);
+        if (!key.solution().equals(request.previousAnswers())) {
+            throw PortalException.conflict("La clave cambió. Cierra el editor y vuelve a abrir la clave antes de guardar.");
+        }
+        validateKeyAnswers(exam, request.answers());
+        exams.updateKey(id, keyId, request.answers());
+        return configuration(exam);
+    }
+
     @Transactional
     public Exam.Configuration saveManualKey(long id, long area, ExamRequests.ManualKey request) {
         var exam = draft(id, true);
         area(id, area);
         String answers = request.answers();
-        if (answers.length() != exam.questionCount()) {
-            throw PortalException.badRequest("La clave debe tener exactamente " + exam.questionCount() + " respuestas.");
-        }
-        for (int index = 0; index < answers.length(); index++) {
-            char answer = answers.charAt(index);
-            if (answer != Exam.Key.AUTOMATIC_CREDIT && exam.alternatives().indexOf(answer) < 0) {
-                throw PortalException.badRequest("Pregunta " + (index + 1) + ": la alternativa no está configurada para este examen.");
-            }
-        }
+        validateKeyAnswers(exam, answers);
         if (exams.hasKey(id, area, request.topic()) != request.replaceExisting()) {
             throw PortalException.conflict("Cambió la disponibilidad de la clave del tema. Actualiza el examen y revisa la clave antes de guardar.");
         }
@@ -152,6 +162,23 @@ public class ExamService {
         area(id, area);
         exams.deleteKeys(id, area);
         return configuration(id);
+    }
+
+    private Exam.Key requireKey(long exam, long keyId) {
+        return exams.gradingKey(exam, keyId).map(Exam.GradingKey::key)
+                .orElseThrow(() -> PortalException.notFound("La clave no existe en este examen."));
+    }
+
+    private void validateKeyAnswers(Exam exam, String answers) {
+        if (answers.length() != exam.questionCount()) {
+            throw PortalException.badRequest("La clave debe tener exactamente " + exam.questionCount() + " respuestas.");
+        }
+        for (int index = 0; index < answers.length(); index++) {
+            char answer = answers.charAt(index);
+            if (answer != Exam.Key.AUTOMATIC_CREDIT && exam.alternatives().indexOf(answer) < 0) {
+                throw PortalException.badRequest("Pregunta " + (index + 1) + ": la alternativa no está configurada para este examen.");
+            }
+        }
     }
 
     private Exam require(long id, boolean lock) {

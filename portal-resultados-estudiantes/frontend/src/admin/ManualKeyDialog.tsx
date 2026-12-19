@@ -1,19 +1,21 @@
 import { useState } from 'react'
 import { adminApi } from '../api/admin'
 import { message } from '../api/client'
-import type { Area, Exam, ExamConfiguration, Topic } from '../api/models'
+import type { Area, Exam, ExamConfiguration, ExamKey, Topic } from '../api/models'
 import { ErrorMessage, Modal } from '../shared/Feedback'
-import { automaticCredit, maxKeyInputLength, readManualKey, topicCodePattern } from './manualKey'
+import { KeyAnswerGrid } from './KeyAnswerGrid'
+import { maxKeyInputLength, readManualKey, topicCodePattern } from './manualKey'
 
-export function ManualKeyDialog({ exam, area, topics, onClose, onSaved }: {
+export function ManualKeyDialog({ exam, area, topics = [], existing, onClose, onSaved }: {
   exam: Exam
   area: Area
-  topics: Topic[]
+  topics?: Topic[]
+  existing?: ExamKey
   onClose: () => void
   onSaved: (config: ExamConfiguration) => void
 }) {
-  const [topicText, setTopicText] = useState('')
-  const [answerText, setAnswerText] = useState('')
+  const [topicText, setTopicText] = useState(existing?.topic ?? '')
+  const [answerText, setAnswerText] = useState(existing?.solution ?? '')
   const [confirmed, setConfirmed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -23,18 +25,22 @@ export function ManualKeyDialog({ exam, area, topics, onClose, onSaved }: {
   const cells = readManualKey(answerText, exam.alternatives)
   const countDifference = cells.length - exam.questionCount
   const validCount = cells.slice(0, exam.questionCount).filter(cell => cell.valid).length
-  const canSave = topicValid && countDifference === 0 && validCount === exam.questionCount && (!exists || confirmed)
+  const answers = cells.map(cell => cell.value).join('')
+  const canReplace = existing ? answers !== existing.solution : !exists || confirmed
+  const canSave = topicValid && countDifference === 0 && validCount === exam.questionCount && canReplace
   const positionsWithErrors = cells.flatMap((cell, index) => cell.valid ? [] : [index + 1])
   const example = [...exam.alternatives].slice(0, 4).join(', ')
-  const title = area.name ? 'Registrar clave · ' + area.name : 'Registrar clave'
+  const title = existing ? 'Editar clave del tema ' + existing.topic : 'Registrar clave'
 
   async function save() {
     if (!canSave || busy) return
     setBusy(true)
     setError(null)
     try {
-      const answers = cells.map(cell => cell.value).join('')
-      onSaved(await adminApi.saveManualKey(exam.id, area.id, { topic, answers, replaceExisting: exists }))
+      const next = existing
+        ? await adminApi.updateExamKey(exam.id, existing.id, { previousAnswers: existing.solution, answers })
+        : await adminApi.saveManualKey(exam.id, area.id, { topic, answers, replaceExisting: exists })
+      onSaved(next)
     } catch (cause) {
       setError(message(cause))
     } finally {
@@ -44,7 +50,8 @@ export function ManualKeyDialog({ exam, area, topics, onClose, onSaved }: {
 
   return <Modal title={title} onClose={onClose} busy={busy}>
     <form className="stack" onSubmit={event => { event.preventDefault(); void save() }}>
-      <label className="field">
+      {area.name && <p className="muted">Área: {area.name}</p>}
+      {!existing && <label className="field">
         <span id="manual-topic-label">Código del tema</span>
         <input value={topicText} onChange={event => {
           setTopicText(event.target.value)
@@ -53,7 +60,7 @@ export function ManualKeyDialog({ exam, area, topics, onClose, onSaved }: {
         }} placeholder="Ej. A" required maxLength={16} autoComplete="off" disabled={busy}
         aria-invalid={topicText !== '' && !topicValid} aria-labelledby="manual-topic-label" aria-describedby="manual-topic-hint" />
         <small id="manual-topic-hint" className="muted">Hasta 16 caracteres. Usa letras, números, guiones o guiones bajos.</small>
-      </label>
+      </label>}
       <label className="field manual-key-input">
         <span id="manual-key-label">Respuestas correctas</span>
         <textarea value={answerText} onChange={event => {
@@ -76,18 +83,9 @@ export function ManualKeyDialog({ exam, area, topics, onClose, onSaved }: {
         {positionsWithErrors.length > 0 && <p className="muted">
           Revisa las posiciones {positionsWithErrors.slice(0, 10).join(', ')}{positionsWithErrors.length > 10 ? ' y otras más.' : '.'}
         </p>}
-        <ol className="manual-key-grid" aria-label="Respuestas por número de pregunta" tabIndex={0}>
-          {Array.from({ length: exam.questionCount }, (_, index) => {
-            const cell = cells[index]
-            const value = cell?.value || '—'
-            const label = value === automaticCredit ? 'Correcta para todos' : value === '—' ? 'Sin respuesta' : value
-            return <li key={index} aria-invalid={cell ? !cell.valid : undefined}>
-              <span>{index + 1}</span><strong title={label} aria-label={label}>{value}</strong>
-            </li>
-          })}
-        </ol>
+        <KeyAnswerGrid cells={cells} questionCount={exam.questionCount} />
       </section>}
-      {exists && <label className="checkbox manual-key-replace">
+      {!existing && exists && <label className="checkbox manual-key-replace">
         <input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} disabled={busy} />
         <span>Confirmo que quiero reemplazar la clave del tema <strong>{topic}</strong> en esta área.</span>
       </label>}
@@ -95,7 +93,7 @@ export function ManualKeyDialog({ exam, area, topics, onClose, onSaved }: {
       <div className="actions key-dialog-actions">
         <button className="button secondary" type="button" onClick={onClose} disabled={busy}>Cancelar</button>
         <button className="button primary" disabled={busy || !canSave}>
-          {busy ? 'Guardando…' : exists ? 'Reemplazar clave' : 'Guardar clave'}
+          {busy ? 'Guardando…' : existing ? 'Guardar cambios' : exists ? 'Reemplazar clave' : 'Guardar clave'}
         </button>
       </div>
     </form>

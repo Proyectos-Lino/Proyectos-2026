@@ -127,6 +127,11 @@ public class ExamRepository {
                 .param("exam", exam).param("area", area).param("topic", topic).param("solution", solution).update();
     }
 
+    public void updateKey(long exam, long key, String solution) {
+        db.sql("UPDATE answer_keys SET solution=:solution WHERE exam_id=:exam AND id=:key")
+                .param("exam", exam).param("key", key).param("solution", solution).update();
+    }
+
     public void deleteKeys(long exam, long area) {
         db.sql("DELETE FROM answer_keys WHERE exam_id=:exam AND area_id=:area").param("exam", exam).param("area", area).update();
     }

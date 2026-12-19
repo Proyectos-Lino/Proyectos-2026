@@ -1,5 +1,5 @@
 import { api, apiFile, query, resetCsrf } from './client'
-import type { AdminStudent, DraftExam, ExamConfiguration, ExamStatus, ExamSummary, KeyPreview, KeyResolution, Page } from './models'
+import type { AdminStudent, DraftExam, ExamConfiguration, ExamKeyDetails, ExamStatus, ExamSummary, KeyPreview, KeyResolution, Page } from './models'
 
 const path = (id: number) => '/admin/exams/' + id
 const keys = (id: number, area: number) => path(id) + '/areas/' + area + '/keys'
@@ -37,6 +37,9 @@ export const adminApi = {
     body.append('confirmation', new Blob([JSON.stringify({ resolutions })], { type: 'application/json' }))
     return api<ExamConfiguration>(keys(id, area) + query({ fingerprint }), { method: 'POST', body })
   },
+  examKey: (id: number, key: number) => api<ExamKeyDetails>(path(id) + '/keys/' + key),
+  updateExamKey: (id: number, key: number, data: { previousAnswers: string; answers: string }) =>
+    api<ExamConfiguration>(path(id) + '/keys/' + key, json('PUT', data)),
   saveManualKey: (id: number, area: number, data: { topic: string; answers: string; replaceExisting: boolean }) =>
     api<ExamConfiguration>(keys(id, area) + '/manual', json('POST', data)),
   remove: (id: number, area: number) =>

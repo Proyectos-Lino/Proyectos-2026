@@ -10,6 +10,8 @@ export interface ExamSummary {
 }
 export interface Area { id: number; code: string; name: string | null }
 export interface Topic { id: number; areaId: number; topic: string; omitted: number; automaticCorrect: number }
+export interface ExamKey { id: number; areaId: number; topic: string; solution: string }
+export interface ExamKeyDetails { key: ExamKey; editable: boolean }
 export interface Exam extends ExamSummary {
   alternatives: string
   pointsCorrect: number

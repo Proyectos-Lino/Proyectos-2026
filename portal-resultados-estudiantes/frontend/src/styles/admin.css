@@ -73,8 +73,10 @@
   .key-areas { display: grid; gap: 10px; margin-top: 14px; }
   .key-area { padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
   .topic-pills { display: flex; flex-wrap: wrap; gap: 7px; list-style: none; padding: 0; margin: 10px 0 0; }
-  .topic-pills li { padding: 5px 8px; background: var(--accent-soft); border-radius: 8px; color: var(--brand); font-size: .78rem; }
-  .topic-pills span { margin-left: 6px; }
+  .topic-pills .button { flex-wrap: wrap; justify-content: flex-start; padding-inline: 10px; gap: 7px; font-size: .84rem; }
+  .topic-pills span { color: var(--muted); font-size: .77rem; font-weight: 500; }
+  .key-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: .87rem; }
+  .key-legend strong { color: var(--brand-strong); }
   .editor-group { min-width: 0; display: grid; gap: 9px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); }
   .editor-group legend { font-weight: 680; padding-inline: 4px; }
   .editor-group p, .formula-editor { font-size: .86rem; }
@@ -114,6 +116,7 @@
     display: flex; align-items: baseline; justify-content: space-between; gap: 4px; min-width: 0;
     padding: 4px; border-radius: 5px; background: #eaf2ef; color: var(--ink);
   }
+  .manual-key-grid .key-answer-credit { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--line); }
   .manual-key-grid li[aria-invalid="true"] { background: #fbe9ee; color: #7f2242; }
   .manual-key-grid span { font-size: .72rem; color: var(--muted); }
   .manual-key-grid strong { font-size: .85rem; overflow-wrap: anywhere; }

@@ -28,6 +28,10 @@ public final class ExamRequests {
             @NotBlank @Pattern(regexp = "^[A-H*]{1,250}$") String answers,
             boolean replaceExisting) {}
 
+    public record KeyUpdate(
+            @NotBlank @Pattern(regexp = "^[A-H*-]{1,250}$") String previousAnswers,
+            @NotBlank @Pattern(regexp = "^[A-H*]{1,250}$") String answers) {}
+
     public record AccessWindow(OffsetDateTime opensAt, OffsetDateTime closesAt) {}
 
     public record FormulaPreview(@NotBlank @Size(max = 200) String formula,

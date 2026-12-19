@@ -4,7 +4,9 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import pe.portal.exams.model.Exam;
@@ -63,6 +65,17 @@ public class AdminExamController {
     @PostMapping("/formula-preview")
     public Map<String, BigDecimal> formula(@Valid @RequestBody ExamRequests.FormulaPreview preview) {
         return Map.of("officialScore", OfficialScoreFormula.compile(preview.formula().strip()).apply(preview.originalScore()));
+    }
+
+    @GetMapping("/{exam}/keys/{key}")
+    public ResponseEntity<Exam.KeyDetails> key(@PathVariable long exam, @PathVariable long key) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(exams.keyDetails(exam, key));
+    }
+
+    @PutMapping("/{exam}/keys/{key}")
+    public Exam.Configuration updateKey(@PathVariable long exam, @PathVariable long key,
+                                        @Valid @RequestBody ExamRequests.KeyUpdate request) {
+        return exams.updateKey(exam, key, request);
     }
 
     @PostMapping("/{exam}/areas/{area}/keys/preview")

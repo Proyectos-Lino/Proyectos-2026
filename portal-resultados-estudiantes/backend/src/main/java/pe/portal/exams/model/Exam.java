@@ -15,6 +15,7 @@ public record Exam(long id, String title, Status status, int questionCount, Stri
         public static final char AUTOMATIC_CREDIT = '*';
         public static final char LEGACY_OMITTED = '-';
     }
+    public record KeyDetails(Key key, boolean editable) {}
     public record GradingKey(Key key, String area) {}
     public record Configuration(Exam exam, List<Area> areas, List<Topic> topics) {}
 

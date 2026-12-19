@@ -41,6 +41,8 @@ El perfil local usa la base `portal_estudiantes` en `localhost:5432` y el usuari
 
 ## Claves y calificación
 
+En **Claves por tema**, abre **Ver clave** para revisar las respuestas numeradas. Puedes editar esa clave mientras el examen esté en borrador. Una vez habilitada la consulta, la clave se conserva para su revisión.
+
 En un examen en borrador, **Registrar clave** permite pegar de una vez las alternativas de un tema en su área. Se pueden pegar juntas o separadas por comas, espacios, tabulaciones o saltos de línea. La vista previa numera las respuestas y exige exactamente la cantidad de preguntas configurada. Usa `*` para dar una pregunta por correcta a todos. Para sustituir una clave existente se pide confirmación.
 
 Cada DBF contiene una fila por tema, con `TEMA` y `PREG_001` hasta la última pregunta. El administrador selecciona el área de destino. Si existe `AREA`, se muestra su código y se rechaza un archivo con varios códigos. Se ignoran registros eliminados o marcados como `ANULADO`. El importador conserva las otras claves del área al actualizar un tema. Cuando un tema tiene preguntas sin clave, la vista previa exige elegir una alternativa válida o contar esa pregunta como correcta para todos, incluso si la dejaron en blanco. Puedes cancelar la carga para corregir el archivo. Todas las preguntas nuevas siguen contando en el examen. Los resultados de exámenes ya habilitados con la regla anterior conservan su criterio original. En borradores con claves incompletas anteriores, vuelve a importar las claves antes de habilitar la consulta.

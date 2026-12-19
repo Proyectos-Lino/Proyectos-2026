@@ -1,15 +1,16 @@
-import { ArrowLeft, CalendarClock, FileUp, Pencil, Plus, Trash2, Users } from 'lucide-react'
+import { ArrowLeft, CalendarClock, Eye, FileUp, Pencil, Plus, Trash2, Users } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { adminApi } from '../api/admin'
 import { message } from '../api/client'
-import type { Area, ExamConfiguration } from '../api/models'
+import type { Area, ExamConfiguration, Topic } from '../api/models'
 import { ErrorMessage, Modal } from '../shared/Feedback'
 import { date, instant, localInput, score } from '../shared/format'
 import { useResource } from '../shared/useResource'
 import { ExamEditor } from './ExamEditor'
 import { statuses } from './ExamList'
 import { KeyImportDialog } from './KeyImportDialog'
+import { ExamKeyDialog } from './ExamKeyDialog'
 import { ManualKeyDialog } from './ManualKeyDialog'
 
 type Action = 'open' | 'close' | 'remove'
@@ -26,8 +27,9 @@ export function ExamDetail() {
 
 function ExamWorkspace({ initial }: { initial: ExamConfiguration }) {
   const [config, setConfig] = useState(initial)
-  const [view, setView] = useState<'edit' | 'window' | 'upload' | 'manual' | 'confirm' | null>(null)
+  const [view, setView] = useState<'edit' | 'window' | 'upload' | 'manual' | 'key' | 'confirm' | null>(null)
   const [area, setArea] = useState<Area | null>(null)
+  const [selectedTopic, setSelectedTopic] = useState<Topic | null>(null)
   const [action, setAction] = useState<Action>('open')
   const [notice, setNotice] = useState('')
   const exam = config.exam
@@ -82,8 +84,16 @@ function ExamWorkspace({ initial }: { initial: ExamConfiguration }) {
             {topics.length > 0 && <button className="icon-button" title="Retirar las claves del área" aria-label={'Retirar claves de ' + (item.name ?? 'los temas')} onClick={() => confirm('remove', item)}><Trash2 size={17} /></button>}</div>}
         </header>
         {topics.length > 0 && <ul className="topic-pills">{topics.map(topic => <li key={topic.id}>
-          <strong>Tema {topic.topic}</strong>{topic.omitted > 0 && <span>{topic.omitted} sin clave</span>}
-          {topic.automaticCorrect > 0 && <span>{topic.automaticCorrect} por correctas</span>}</li>)}</ul>}
+          <button className="button secondary" type="button" aria-label={'Ver clave del tema ' + topic.topic} onClick={() => {
+            setArea(item)
+            setSelectedTopic(topic)
+            setView('key')
+          }}>
+            <Eye size={16} aria-hidden /> <strong>Tema {topic.topic}</strong>
+            {topic.omitted > 0 && <span>{topic.omitted} sin clave</span>}
+            {topic.automaticCorrect > 0 && <span>{topic.automaticCorrect} por correctas</span>}
+          </button>
+        </li>)}</ul>}
         </section>
       })}</div>
     </section>
@@ -92,6 +102,8 @@ function ExamWorkspace({ initial }: { initial: ExamConfiguration }) {
     {view === 'upload' && area && <KeyImportDialog exam={exam.id} area={area} alternatives={exam.alternatives} onClose={() => setView(null)} onSaved={next => done(next, 'Claves importadas.')} />}
     {view === 'manual' && area && <ManualKeyDialog exam={exam} area={area} topics={config.topics}
       onClose={() => setView(null)} onSaved={next => done(next, 'Clave guardada.')} />}
+    {view === 'key' && area && selectedTopic && <ExamKeyDialog exam={exam} area={area} topic={selectedTopic}
+      onClose={() => setView(null)} onSaved={next => done(next, 'Clave actualizada.')} />}
     {view === 'confirm' && <ConfirmAction action={action} onClose={() => setView(null)} execute={() =>
       action === 'remove' && area ? adminApi.remove(exam.id, area.id) : adminApi.status(exam.id, action === 'open' ? 'OPEN' : 'CLOSED')}
       onSaved={next => done(next, action === 'open' ? 'Consulta habilitada según el periodo configurado.' : action === 'close' ? 'Consulta cerrada.' : 'Claves retiradas.')} />}
